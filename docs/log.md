@@ -11,6 +11,15 @@ timestamp: 2026-11-18T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
+## Unreleased — Dependabot keeps the workflow pins current
+
+The repository had no `.github/dependabot.yml`, so the SHA pins of PUBLISHING.md rule 9 never moved: a new
+release of `release-oci`, `lint-docs`, `security` or `pinned-uses` needed a hand edit (REPOSITORY.md R6). It
+now has the `github-actions` ecosystem, weekly, with the shared workflows grouped by source
+(`krateo-charts`, `krateo-platformops`) so one release of a source is one pull request. No other ecosystem
+applies: the repository has no `go.mod`, Python requirements, Dockerfile or chart dependencies. This carries
+forward the Dependabot part of the closed #12.
+
 ## Unreleased — releases reach the helm index (0.1.3)
 
 `appVersion` is now the `CHART_VERSION` placeholder, stamped from the tag like `version`. It was a literal

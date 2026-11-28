@@ -83,4 +83,5 @@ cannot publish a version that a tag already released.
 [`docs/llms.txt`](llms.txt) links valid; see [log.md](log.md) for the history.
 
 Every reusable workflow this repository calls is pinned by full commit SHA with its release in a comment
-(PUBLISHING.md rule 9).
+(PUBLISHING.md rule 9). `.github/dependabot.yml` keeps those pins current: a new release of a called
+workflow arrives as a reviewed pull request, grouped by source.
