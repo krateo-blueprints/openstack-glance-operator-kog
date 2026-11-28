@@ -82,6 +82,5 @@ cannot publish a version that a tag already released.
 `krateo-platformops/.github/.github/workflows/lint-docs.yaml`. Keep the core doc set, frontmatter and
 [`docs/llms.txt`](llms.txt) links valid; see [log.md](log.md) for the history.
 
-Every reusable workflow this repository calls is pinned by full commit SHA with its release in a comment,
-and [`.github/dependabot.yml`](../.github/dependabot.yml) proposes each newer release as a reviewed PR
+Every reusable workflow this repository calls is pinned by full commit SHA with its release in a comment
 (PUBLISHING.md rule 9).
