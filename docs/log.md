@@ -11,6 +11,16 @@ timestamp: 2026-11-18T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
+## Unreleased — releases reach the helm index
+
+The release was its own `release-tag.yaml`, which pushed to GHCR and never called the publisher, so 0.1.1
+and 0.1.2 were in GHCR and the Marketplace still listed 0.1.0. It is now a call to the shared `release-oci`,
+which pushes, indexes the GHCR bytes in the `blueprints` channel and checks the served index (PUBLISHING.md
+rule 1, REPOSITORY.md R5). The CompositionDefinition now ships inside the chart package, which the index
+requires (rule 3); the earlier packages did not carry it. `lint.yaml` also runs on pushes to `main`, which the
+release's lint check (rule 10) reads. The release-asset publisher and its race test were retired with the
+old workflow. `docs/release.md` described a `release-chart.yaml` that no longer existed and is rewritten.
+
 ## Unreleased — create reachability rests on evidence, not on a declared 404
 
 Same `hack/validate-findby-identifiers.py` as keystone-kog's. A 404 declared in the OAS is not evidence,

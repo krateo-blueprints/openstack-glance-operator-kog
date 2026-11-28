@@ -8,7 +8,7 @@ docs/usage.md: install the operator, create an Image, populate it with a web-dow
 docs/configuration.md: the whole values surface — per-resource RestDefinition toggles + the auth-bridge knobs
 docs/api.md: the CompositionDefinition CRD and the generated Glance CRDs (Image, ImageImport, ImageMember) with their verbs
 docs/examples.md: index of the runnable examples
-docs/release.md: how a SemVer tag ships the chart to GHCR via release-chart.yaml
+docs/release.md: how a SemVer tag ships the chart to GHCR and the helm index via the shared release-oci
 docs/log.md: curated history
 docs/quickstart.md: the short end-to-end path — install, apply an Image + ImageImport, see it active in Horizon
 examples/composition/README.md: install the operator layer via a CompositionDefinition-derived OpenstackGlanceOperatorKog CR

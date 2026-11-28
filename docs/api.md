@@ -33,7 +33,7 @@ spec:
 
 | field | meaning |
 |---|---|
-| `spec.chart.url` | The OCI location of the published chart. `release-chart.yaml` pushes to `oci://ghcr.io/<owner>/charts/<name>`. |
+| `spec.chart.url` | The OCI location of the published chart. The release pushes to `oci://ghcr.io/krateo-blueprints/charts/<name>`. |
 | `spec.chart.version` | The chart version to install; must match a published tag / `Chart.yaml` version. |
 
 From this CD, core-provider derives a generated composition API. The **Kind** is the
