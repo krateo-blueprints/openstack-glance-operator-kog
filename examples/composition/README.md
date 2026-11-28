@@ -23,12 +23,12 @@ generated CRDs exist, declare actual images with the per-resource CRs
 
 The CR's Kind and apiVersion are derived by core-provider from the
 `CompositionDefinition`: group `composition.krateo.io`, version from the chart
-version `0.1.0` → `v0-1-0`, and Kind from the CD name with hyphens dropped →
+version `0.1.3` → `v0-1-3`, and Kind from the CD name with hyphens dropped →
 `OpenstackGlanceOperatorKog`. Its `spec` mirrors the chart values
 ([configuration](../../docs/configuration.md)):
 
 ```yaml
-apiVersion: composition.krateo.io/v0-1-0
+apiVersion: composition.krateo.io/v0-1-3
 kind: OpenstackGlanceOperatorKog
 metadata:
   name: openstack-glance-operator-kog

@@ -32,6 +32,16 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v4
 
+      # Both fields must carry the placeholder, so a release stamps both from the tag (REPOSITORY.md R4); a literal
+      # appVersion drifts from the version it ships with. Checked before the placeholder is stamped for CI.
+      - name: version and appVersion are the CHART_VERSION placeholder
+        run: |
+          set -euo pipefail
+          grep -qx 'version: CHART_VERSION' chart/Chart.yaml && grep -qx 'appVersion: "CHART_VERSION"' chart/Chart.yaml \
+            || { echo "::error::chart/Chart.yaml must declare version: CHART_VERSION and appVersion: \"CHART_VERSION\""; exit 1; }
+          grep -qx '    version: CHART_VERSION' compositiondefinition.yaml \
+            || { echo "::error::compositiondefinition.yaml must install version CHART_VERSION"; exit 1; }
+
       - name: Stamp the CHART_VERSION placeholder for CI
         run: |
           find . -type f -name Chart.yaml -not -path '*/charts/*' -not -path './.git/*' \
@@ -56,6 +66,24 @@ jobs:
       # rest-dynamic-controller skips an absent one silently, so the status column stays empty.
       - name: Every status field resolves in its observe response (hack/validate-status-fields.py)
         run: python3 hack/validate-status-fields.py chart
+
+      # Gating. The release hook refuses an example Composition that names another version: crdgen derives the
+      # Composition's apiVersion from the chart version, and a CompositionDefinition serves only that one. Run it
+      # against the version the example names, and against a different one, which it must refuse.
+      - name: Release preflight hook works (hack/release-preflight)
+        run: |
+          set -euo pipefail
+          test -x hack/release-preflight || { echo "::error::hack/release-preflight is not executable"; exit 1; }
+          v=$(sed -n 's#^apiVersion: composition.krateo.io/v\([0-9]*\)-\([0-9]*\)-\([0-9]*\)$#\1.\2.\3#p' examples/composition/composition.yaml | head -1)
+          [ -n "$v" ] || { echo "::error::examples/composition/composition.yaml names no composition.krateo.io version"; exit 1; }
+          hack/release-preflight "$v"
+          if hack/release-preflight 99.0.0 > /dev/null; then
+            echo "::error::hack/release-preflight accepted 99.0.0 for an example that names ${v}"; exit 1
+          fi
+          echo "release-preflight accepts ${v} and refuses 99.0.0"
+
+      - name: The example-version check refuses a dashed version on its own
+        run: python3 hack/test-validate-example-versions.py
 
       - name: helm template + lint every chart (informational)
         run: |

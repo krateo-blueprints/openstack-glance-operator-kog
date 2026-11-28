@@ -11,7 +11,14 @@ timestamp: 2026-11-18T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
-## Unreleased — releases reach the helm index
+## Unreleased — releases reach the helm index (0.1.3)
+
+`appVersion` is now the `CHART_VERSION` placeholder, stamped from the tag like `version`. It was a literal
+`"0.1.0"` through 0.1.2, which `app.kubernetes.io/version` then reported on every object (REPOSITORY.md R4).
+Both the release's preflight and `lint.yaml` refuse a chart whose `version` or `appVersion` is not the
+placeholder. The example Composition named `v0-1-0`, a version no release after 0.1.0 serves; it and the docs
+now name `v0-1-3`, and the example-version release hook that neutron has was added here, so a stale example
+refuses the release. 0.1.3 changes nothing else: it is the first release through the shared workflow.
 
 The release was its own `release-tag.yaml`, which pushed to GHCR and never called the publisher, so 0.1.1
 and 0.1.2 were in GHCR and the Marketplace still listed 0.1.0. It is now a call to the shared `release-oci`,

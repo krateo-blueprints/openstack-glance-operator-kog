@@ -28,7 +28,7 @@ metadata:
 spec:
   chart:
     url: oci://ghcr.io/krateo-blueprints/charts/openstack-glance-operator-kog
-    version: "0.1.0"
+    version: "0.1.3"
 ```
 
 | field | meaning |
@@ -39,7 +39,7 @@ spec:
 From this CD, core-provider derives a generated composition API. The **Kind** is the
 PascalCase of `metadata.name` with hyphens dropped
 (`openstack-glance-operator-kog` → `OpenstackGlanceOperatorKog`) and the
-**apiVersion** comes from the chart version (`0.1.0` → `composition.krateo.io/v0-1-0`).
+**apiVersion** comes from the chart version (`0.1.3` → `composition.krateo.io/v0-1-3`).
 Applying an instance of that Kind installs the operator layer; its `spec` mirrors the
 chart values ([configuration](./configuration.md), [examples](./examples.md)).
 
