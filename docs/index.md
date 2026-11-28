@@ -30,7 +30,7 @@ fresh, auto-refreshing `X-Auth-Token` in front of Glance.
 - [api](./api.md) — the `CompositionDefinition` CRD this repo registers and the
   generated Glance resource CRDs (`Image`, `ImageImport`, `ImageMember`).
 - [examples](./examples.md) — the runnable example under `examples/`.
-- [release](./release.md) — how a tag ships the chart to GHCR.
+- [release](./release.md) — how a tag ships the chart to GHCR and the helm index.
 - [log](./log.md) — curated history.
 - [llms.txt](./llms.txt) — the doc index for LLMs.
 - [quickstart](./quickstart.md) — the short end-to-end path to an active image in

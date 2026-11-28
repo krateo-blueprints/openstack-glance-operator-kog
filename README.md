@@ -92,7 +92,8 @@ authBridge:
 `lint-docs` documentation-standard check on every PR. A plain-SemVer tag (`X.Y.Z`,
 no `v` prefix) matching `chart/Chart.yaml`'s `version` publishes the chart to
 `oci://ghcr.io/krateo-blueprints/charts/openstack-glance-operator-kog` via
-`release-chart.yaml`; then bump `compositiondefinition.yaml`'s `spec.chart.version`.
+the shared `release-oci` (called by `.github/workflows/release-oci.yaml`), which also indexes it in the
+krateo-blueprints helm index.
 Details in [docs/release.md](docs/release.md).
 
 ## License

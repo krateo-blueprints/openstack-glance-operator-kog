@@ -87,7 +87,7 @@ openstacksdk discover it.
 chart with Krateo. From it, core-provider derives a `composition.krateo.io` API: the
 Kind is the PascalCase of the CD name with hyphens dropped
 (`openstack-glance-operator-kog` → `OpenstackGlanceOperatorKog`) and the apiVersion
-comes from the chart version (`0.1.0` → `composition.krateo.io/v0-1-0`). Applying an
+comes from the chart version (`0.1.3` → `composition.krateo.io/v0-1-3`). Applying an
 instance of that Kind installs the **operator layer** (the `RestDefinition`s and the
 auth-bridge) — it does not create Glance images itself; you declare those with the
 generated per-resource CRs ([usage](./usage.md)).
