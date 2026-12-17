@@ -31,8 +31,8 @@ share the `image.openstack.krateo.io` group and default to enabled.
 | `restdefinitions.imagemember.resourceKind` | `ImageMember` | Kind of the generated `ImageMember` CRD. |
 
 Glance v2 is flat JSON (no envelope), so the Kinds are unprefixed and there is no
-Kind-vs-property collision; the `Image` resource carries no update verb because a
-Glance image update is JSON-Patch only.
+Kind-vs-property collision; the `Image` resource updates only its tags, because a
+Glance image update is JSON-Patch only (see [api.md](./api.md)).
 
 ## The auth-bridge (`authBridge.*`)
 

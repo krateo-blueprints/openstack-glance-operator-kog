@@ -2,6 +2,17 @@
 
 CI gates and helpers. `.github/workflows/lint.yaml` runs the gating ones on every pull request.
 
+## validate-image-update.py
+
+`Image`'s update sets tags through a JSON-Patch, and six declarations hold it together, none of which a render,
+a CRD or an install notices losing: the patch media type declared **alone** on the PATCH operation (the
+controller labels the request with it, and Glance answers 415 to anything else), `uniqueItems: true` on the
+update body's tags (compared as a set, oasgen-provider >= 0.62.0), a `requestTransform` that builds the
+`replace /tags` array and handles a spec without tags, an `inBody` anchor from `status.id` (the controller skips
+a requestTransform on an empty body and then sends no Content-Type), the `{id}` mapping, and
+`compareScope: updatable`. It self-tests with one mutation per rule, each of which it must refuse, and fails when
+no Image definition is rendered. The behaviour itself is measured in `tests/oasgen-generator/`.
+
 ## validate-findby-identifiers.py
 
 This gate refuses a findby that cannot match or cannot run. It also reports, for every kind with a

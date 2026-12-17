@@ -135,6 +135,10 @@ is set by the **target** project and is out of scope here.
 
 ## Change or delete an image
 
-There is no update verb (Glance image update is JSON-Patch only). To change an
-image, delete the `Image` CR and re-create it with the new spec. Deleting the
-`Image` deletes it in Glance.
+The `tags` of an image are updated in place: edit `spec.tags` and the controller patches the image, and a
+tag added or removed out of band is restored (see [api.md](./api.md#native-tags)). `tags` must not repeat an
+entry, and a spec without `tags` leaves the image's tags alone.
+
+Every other attribute cannot be updated (Glance image update is JSON-Patch only, and only the tags are
+wired). To change one, delete the `Image` CR and re-create it with the new spec. Deleting the `Image` deletes
+it in Glance.
