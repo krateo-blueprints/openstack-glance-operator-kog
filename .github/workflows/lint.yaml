@@ -61,6 +61,12 @@ jobs:
       - name: ImageImport predicate against every image state (hack/test-image-import-predicate.py)
         run: python3 hack/test-image-import-predicate.py chart
 
+      # Gating. Image's update (a JSON-Patch that sets tags) holds together through declarations that no
+      # render or install notices losing: the media type alone, uniqueItems, the requestTransform and its body
+      # anchor, compareScope. Self-tests first.
+      - name: Image update keeps the declarations Glance needs (hack/validate-image-update.py)
+        run: python3 hack/validate-image-update.py chart
+
       # Gating. Every identifier and additionalStatusField must be present in the response schema its
       # observe verb reads (through response fieldMappings, minus sources they remove);
       # rest-dynamic-controller skips an absent one silently, so the status column stays empty.

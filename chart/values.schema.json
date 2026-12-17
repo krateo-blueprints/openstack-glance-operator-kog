@@ -10,7 +10,7 @@
       "properties": {
         "image": {
           "type": "object",
-          "description": "Glance Image (metadata) resource: create / get / delete. Glance v2 is flat JSON so the Kind is unprefixed. No update verb (Glance update is JSON-Patch only).",
+          "description": "Glance Image (metadata) resource: create / get / update (tags only) / delete. Glance v2 is flat JSON so the Kind is unprefixed. Update is JSON-Patch only, so it sets tags and nothing else.",
           "properties": {
             "enabled": {
               "type": "boolean",
