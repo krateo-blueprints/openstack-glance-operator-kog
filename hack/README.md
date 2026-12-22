@@ -51,4 +51,3 @@ The top-level README holds exactly one declaration:
 
 - `validate-status-fields.py`: every identifier and additionalStatusField resolves in its observe response.
 - `test-image-import-predicate.py`: ImageImport's notFoundBody against every image state Glance leaves.
-- `preflight-refs.py`: every chart and image reference resolves anonymously.
