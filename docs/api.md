@@ -28,7 +28,7 @@ metadata:
 spec:
   chart:
     url: oci://ghcr.io/krateo-blueprints/charts/openstack-glance-operator-kog
-    version: "0.1.3"
+    version: "0.2.0"
 ```
 
 | field | meaning |
@@ -39,7 +39,7 @@ spec:
 From this CD, core-provider derives a generated composition API. The **Kind** is the
 PascalCase of `metadata.name` with hyphens dropped
 (`openstack-glance-operator-kog` → `OpenstackGlanceOperatorKog`) and the
-**apiVersion** comes from the chart version (`0.1.3` → `composition.krateo.io/v0-1-3`).
+**apiVersion** comes from the chart version (`0.2.0` → `composition.krateo.io/v0-2-0`).
 Applying an instance of that Kind installs the operator layer; its `spec` mirrors the
 chart values ([configuration](./configuration.md), [examples](./examples.md)).
 
@@ -62,14 +62,43 @@ matches for kind".
 
 ### `Image` — `image.openstack.krateo.io/v2-0`
 
-Image metadata: create / get / delete. **No update verb** (Glance image update is
-JSON-Patch only). Identifiers: `id`, `name`. Status fields: `id`, `status`.
+Image metadata: create / get / update (tags only) / delete. Identifiers: `id`, `name`. Status fields:
+`id`, `status`.
 
 | verb | method / path |
 |---|---|
 | create | `POST /v2/images` |
 | get | `GET /v2/images/{id}` (from `status.id`) |
+| update | `PATCH /v2/images/{id}` (from `status.id`), JSON-Patch, tags only |
 | delete | `DELETE /v2/images/{id}` (from `status.id`) |
+
+#### Native tags
+
+`spec.tags` are real Glance image tags (`openstack image show`, the `?tag=` filter). They are set at creation
+and then kept: a tag added or removed out of band, or a changed value, is drift and is restored by
+`PATCH /v2/images/{id}`, and a tag edited in the CR is applied to the existing image. Tags are bare strings, by
+convention `key=value`.
+
+- **The wire request.** Glance updates only through JSON-Patch, content type
+  `application/openstack-images-v2.1-json-patch` (`glance/api/v2/images.py` `RequestDeserializer.update`,
+  `stable/2026.1`; any other content type is a 415). The update body is declared in the OAS as the CR-shaped
+  `{tags}`, under that media type alone, and the RestDefinition's `requestTransform` builds
+  `[{"op": "replace", "path": "/tags", "value": [...]}]` from it, the same pattern as the Ironic operator's
+  `BaremetalNode` update. `replace` on `/tags` sets the whole tag set (`ImagesController._do_replace`).
+- **Only tags.** `compareScope: updatable` makes `tags` the only drift: `name`, `disk_format`, `visibility` and
+  the rest are not compared, because no update here can change them. They behave as before, and are still
+  changed by delete + recreate.
+- **A set.** Glance stores an image's tags as a set and returns them in no stable order. `tags` is declared
+  `uniqueItems: true`, which the controller compares as a set (oasgen-provider >= 0.62.0) and which makes
+  the CRD refuse a duplicate. **This is a change to the generated CRD**: a CR whose `tags` repeat an entry is
+  refused when next applied or edited. Glance collapses such a duplicate, so the observed set could never equal
+  the declared list and the image would be patched on every resync.
+- **A spec without `tags` expresses no opinion** and the image's tags are left alone. `tags: []` is an opinion:
+  it clears them.
+- **A spec edit with no tags** reaches the update without a drift observation. The assembled body would be
+  empty, and rest-dynamic-controller then sends no body and no Content-Type, which Glance refuses with 415, so
+  the update verb carries a body anchor (`inBody` from `status.id`) that the `requestTransform` ignores, and it
+  sends the empty patch `[]`, which Glance accepts as a no-op.
 
 Key spec fields: `name` (required), `disk_format` (required, e.g. `qcow2`, `raw`,
 `iso`), `container_format` (required, e.g. `bare`, `ovf`), `visibility`

@@ -22,7 +22,7 @@ fresh, auto-refreshing `X-Auth-Token` in front of Glance.
 ## The bundle (start here)
 
 - [overview](./overview.md) — what the blueprint does, the KOG pipeline, the two
-  Glance realities (no update verb, no binary upload) and the auth-bridge design.
+  Glance realities (update only by JSON-Patch, no binary upload) and the auth-bridge design.
 - [usage](./usage.md) — install the operator, create an `Image`, populate it with an
   `ImageImport`, share it with an `ImageMember`.
 - [configuration](./configuration.md) — the whole `values.yaml` surface: per-resource

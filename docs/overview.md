@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: openstack-glance-operator-kog — overview
-description: What the blueprint does and how it is built — the KOG pipeline, the three per-resource RestDefinitions, the two Glance realities (no update verb, no binary upload), and the auto-refreshing auth-bridge.
+description: What the blueprint does and how it is built — the KOG pipeline, the three per-resource RestDefinitions, the two Glance realities (update only by JSON-Patch, no binary upload), and the auto-refreshing auth-bridge.
 resource: oci://ghcr.io/krateo-blueprints/charts/openstack-glance-operator-kog
 tags: [krateo, kog, glance, restdefinition, auth-bridge]
 timestamp: 2026-11-18T00:00:00Z
@@ -39,7 +39,7 @@ Kind-vs-property collision and the Kinds are unprefixed (`Image`, `ImageImport`,
 
 | Kind | Glance API | verbs | notes |
 |---|---|---|---|
-| `Image` | `/v2/images` | create (metadata) / get / delete | no update verb — see below |
+| `Image` | `/v2/images` | create (metadata) / get / update (tags) / delete | update is tags only, by JSON-Patch — see below |
 | `ImageImport` | `GET /v2/images/{id}`, `POST /v2/images/{id}/import` | web-download import | observed through the image; fires only if no import ever started |
 | `ImageMember` | `/v2/images/{id}/members` | share (create) / get / unshare (delete) | disabled by default in the example |
 
@@ -48,10 +48,12 @@ Each resource can be toggled independently under
 
 ## Two Glance realities to know
 
-**No `update` verb.** A Glance image update is **JSON-Patch only**
-(`application/openstack-images-v2.1-json-patch`), a content type KOG cannot emit. So
-the `Image` `RestDefinition` carries only create / get / delete — change an image by
-delete + recreate (the same constraint the Ironic operator's `Node` lives with).
+**Update is JSON-Patch only, so it is limited to tags.** A Glance image update is a PATCH with
+content type `application/openstack-images-v2.1-json-patch` and a JSON-Patch array. The `Image`
+`RestDefinition` declares the CR-shaped body `{tags}` under that media type and a `requestTransform`
+builds the one-op patch from it (the pattern of the Ironic operator's `BaremetalNode` update), so
+`spec.tags` are native Glance tags that are restored on drift. Every other attribute is still changed by
+delete + recreate. See [api.md](./api.md).
 
 **Binary upload is out of KOG's reach.** `PUT /v2/images/{id}/file` is an
 octet-stream upload, not JSON. So an `Image` creates only the **metadata** (the
@@ -87,7 +89,7 @@ openstacksdk discover it.
 chart with Krateo. From it, core-provider derives a `composition.krateo.io` API: the
 Kind is the PascalCase of the CD name with hyphens dropped
 (`openstack-glance-operator-kog` → `OpenstackGlanceOperatorKog`) and the apiVersion
-comes from the chart version (`0.1.3` → `composition.krateo.io/v0-1-3`). Applying an
+comes from the chart version (`0.2.0` → `composition.krateo.io/v0-2-0`). Applying an
 instance of that Kind installs the **operator layer** (the `RestDefinition`s and the
 auth-bridge) — it does not create Glance images itself; you declare those with the
 generated per-resource CRs ([usage](./usage.md)).

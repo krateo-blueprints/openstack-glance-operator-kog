@@ -14,12 +14,13 @@ reconciled by the generic `rest-dynamic-controller`.
 
 | Kind | Glance API | verbs |
 |------|------------|-------|
-| `Image` | `/v2/images` | create (metadata) / get / delete |
+| `Image` | `/v2/images` | create (metadata) / get / update (tags) / delete |
 | `ImageImport` | `GET /v2/images/{id}` + `POST /v2/images/{id}/import` | web-download import (fires once; Ready = accepted) |
 | `ImageMember` | `/v2/images/{id}/members` | share / get / unshare |
 
-Two Glance realities shape it: there is **no update verb** (Glance image update is
-JSON-Patch only, so change an image by delete + recreate), and **binary upload is out
+Two Glance realities shape it: **an image can be updated only through JSON-Patch**, so `Image`
+updates its **tags** natively (see below) and every other attribute is still changed by delete +
+recreate, and **binary upload is out
 of KOG's reach** (`PUT .../file` is octet-stream) — an `Image` creates only `queued`
 metadata, and an `ImageImport` with `method: web-download` populates it from a URL to
 reach `active`. A stateless openstacksdk **auth-bridge** proxy injects a fresh
@@ -31,8 +32,9 @@ auto-refreshing `X-Auth-Token` in front of Glance. See
 Prerequisites: Krateo's `oasgen-provider` in the cluster and an admin `clouds.yaml`
 in a Secret.
 
-Requires **oasgen-provider >= 0.52.0**: `ImageImport` uses a get `notFoundBody` and response
-`fieldMapping` ([docs/api.md](docs/api.md)). CI reads this minimum (`hack/validate-findby-identifiers.py`),
+Requires **oasgen-provider >= 0.62.0**: `ImageImport` uses a get `notFoundBody` and response
+`fieldMapping` ([docs/api.md](docs/api.md)), and `Image`'s tags are compared as a set, which needs a
+`uniqueItems` array to be read as one (0.62.0, #617). CI reads this minimum (`hack/validate-findby-identifiers.py`),
 so keep it the one place the version is stated.
 
 ```bash

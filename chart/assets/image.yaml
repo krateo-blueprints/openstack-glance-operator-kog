@@ -3,14 +3,21 @@ info:
   title: OpenStack Image (Glance) v2 - Images (KOG-friendly subset)
   description: |
     Hand-crafted OpenAPI 3.0 subset of the Glance v2 API covering Image metadata
-    (create / get / delete). Glance v2 uses FLAT JSON (no envelope), so the CR
-    spec fields are top-level and the Kind is the unprefixed `Image`.
+    (create / get / update of the tags / delete). Glance v2 uses FLAT JSON (no
+    envelope), so the CR spec fields are top-level and the Kind is the unprefixed
+    `Image`.
 
-    No update verb: Glance image update is JSON-Patch only (content-type
-    application/openstack-images-v2.1-json-patch), which KOG cannot emit - change
-    an image by delete + recreate. Binary data upload (PUT /v2/images/{id}/file)
-    is octet-stream and out of KOG's reach; use the companion `ImageImport`
-    (web-download) to populate an image from a URL.
+    Update is limited to `tags`. Glance image update is JSON-Patch only (content-type
+    application/openstack-images-v2.1-json-patch, glance/api/v2/images.py
+    RequestDeserializer.update, stable/2026.1), so the PATCH body schema below
+    describes the CR-shaped object {tags} and the RestDefinition's requestTransform
+    turns it into the JSON-Patch array [{"op": "replace", "path": "/tags", ...}].
+    The patch media type is declared ALONE on that operation on purpose:
+    rest-dynamic-controller labels the request with the declared media type, and
+    Glance answers 415 to any other. Every other attribute is still change-by-delete
+    + recreate. Binary data upload (PUT /v2/images/{id}/file) is octet-stream and out
+    of KOG's reach; use the companion `ImageImport` (web-download) to populate an
+    image from a URL.
   version: "2.0"
 servers:
   - url: {{ include "openstack-glance-operator-kog.authBridgeUrl" . }}
@@ -47,8 +54,25 @@ components:
           type: boolean
         tags:
           type: array
+          description: |
+            Glance stores an image's tags as a set, so a duplicate is collapsed on the server and
+            the observed set could never equal the declared list: it is refused instead.
+          uniqueItems: true
           items:
             type: string
+    # PATCH body, as the CR carries it. The wire body is the JSON-Patch array the RestDefinition's
+    # requestTransform builds from it; this schema only says which fields an update can carry, and that
+    # tags are a set (rest-dynamic-controller compares a uniqueItems array as a multiset, so the order
+    # Glance returns them in is not drift).
+    ImageUpdate:
+      type: object
+      properties:
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            maxLength: 255
     Image:
       type: object
       properties:
@@ -72,6 +96,12 @@ components:
         checksum:
           type: string
           readOnly: true
+        tags:
+          type: array
+          description: Glance returns these in no stable order.
+          uniqueItems: true
+          items:
+            type: string
 security:
   - bearer: []
 paths:
@@ -108,6 +138,25 @@ paths:
       tags: [images]
       security:
         - bearer: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Image'
+    patch:
+      operationId: updateImage
+      summary: Update an image (its tags only)
+      tags: [images]
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/openstack-images-v2.1-json-patch:
+            schema:
+              $ref: '#/components/schemas/ImageUpdate'
       responses:
         '200':
           description: OK

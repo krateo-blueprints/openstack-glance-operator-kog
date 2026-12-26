@@ -11,6 +11,29 @@ timestamp: 2026-11-18T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
+## Unreleased — native tags on Image (0.2.0)
+
+`Image` gains an update verb that sets `tags`, so tags are native Glance tags and drift is restored. Glance
+updates only through JSON-Patch (content type `application/openstack-images-v2.1-json-patch`,
+`glance/api/v2/images.py` `RequestDeserializer.update`, `stable/2026.1`), so the OAS declares the CR-shaped body
+`{tags}` under that media type alone and a `requestTransform` builds `[{"op": "replace", "path": "/tags", ...}]`,
+the pattern of the Ironic operator's `BaremetalNode` update. Every other attribute is still change-by-recreate.
+
+- `compareScope: updatable`: only `tags` is compared as drift. Without it `visibility`, `disk_format` and the
+  rest, which no update here can fix, would patch the image on every resync.
+- **CRD change.** `spec.tags` is now `uniqueItems: true`, so the CRD refuses a CR whose tags repeat an entry
+  (it also lets the controller compare tags as a set, which needs **oasgen-provider >= 0.62.0**, #617; the
+  README floor was 0.52.0). Glance collapses a duplicate, so the observed set could never equal the list. Every
+  other spec and status property and `required` are unchanged (`tests/oasgen-generator/glance_image_spec_test.go`).
+- The update verb carries a body anchor (`inBody` from `status.id`): rest-dynamic-controller skips a
+  `requestTransform` on an empty body and then sends no Content-Type, which Glance refuses with 415, and the
+  update is reached on every spec edit, with or without tags.
+- New gate `hack/validate-image-update.py` (CI), and `tests/oasgen-generator/` (run against an oasgen-provider
+  checkout, see its README): the generated spec, and the real controller against a stub that follows Glance's
+  JSON-Patch semantics.
+- Run against a live Glance on 2026-12-26 (OpenStack 2026.1): tags set by the CR are read back from Glance's API; a
+  tag removed, added or changed out of band is restored; deleting the CR deletes the image.
+
 ## Unreleased — a pre-release channel
 
 `prerelease.yaml` (dispatch only) publishes a commit's chart to GHCR at `X.Y.Z-main.g<sha7>` (`-dev.g<sha7>` off

@@ -9,9 +9,20 @@ spec:
   oasPath: configmap://{{ .Release.Namespace }}/{{ .Release.Name }}-image/image.yaml
   resourceGroup: {{ .Values.restdefinitions.image.resourceGroup }}
   resource:
-    # Glance v2 is flat JSON (no envelope). No update verb: Glance PATCH is
-    # JSON-Patch only. Binary upload is out of scope - use ImageImport.
+    # Glance v2 is flat JSON (no envelope). Binary upload is out of scope - use ImageImport.
+    #
+    # UPDATE IS LIMITED TO `tags`. Glance PATCH is JSON-Patch only, content type
+    # application/openstack-images-v2.1-json-patch (glance/api/v2/images.py RequestDeserializer.update,
+    # stable/2026.1), and `replace` on /tags sets the whole tag set (ImagesController._do_replace). The update
+    # body schema is the CR-shaped {tags}; the requestTransform turns it into the one-op patch array, the same
+    # pattern as openstack-ironic-operator-kog's BaremetalNode update.
+    #
+    # compareScope: updatable. Without it every other spec field (disk_format, visibility, ...) is compared
+    # against what Glance returns and a difference in any of them -- there is no update that could fix it --
+    # would be a PATCH on every resync. With it only `tags` is drift, which is all the update can carry.
+    # Every other attribute is still change-by-delete + recreate.
     kind: {{ .Values.restdefinitions.image.resourceKind }}
+    compareScope: updatable
     identifiers:
       - id
       - name
@@ -28,6 +39,25 @@ spec:
         requestFieldMapping:
           - inPath: id
             inCustomResource: status.id
+      - action: update
+        method: PATCH
+        path: /v2/images/{id}
+        # fieldMapping, not requestFieldMapping: this verb carries one list, and the second entry needs it.
+        fieldMapping:
+          - inPath: id
+            inCustomResource: status.id
+          # AN ANCHOR SO THE BODY IS NEVER EMPTY. rest-dynamic-controller skips a requestTransform when the
+          # assembled body is empty (fieldmapping.ApplyRequestTransform) and then sends no body AND no
+          # Content-Type, which Glance answers with 415. The update is reached on every spec edit, including
+          # one to an image whose spec carries no tags, and that is a spec with an empty body here, because
+          # `tags` is the only field the update body declares. status.id is always set when this verb runs
+          # (the path needs it). The transform below ignores the anchor, so it never reaches the wire.
+          - inBody: patch_anchor
+            inCustomResource: status.id
+        # [] when the spec carries no tags: `replace /tags null` would be a 400, and an empty patch is a no-op
+        # Glance answers 200 (ImagesController.update: `if changes:` guards the save).
+        requestTransform:
+          inline: 'if .tags == null then [] else [{op: "replace", path: "/tags", value: .tags}] end'
       - action: delete
         method: DELETE
         path: /v2/images/{id}

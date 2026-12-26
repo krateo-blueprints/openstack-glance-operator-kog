@@ -2,8 +2,8 @@
 
 # Toggle the per-resource RestDefinitions emitted by this chart. Glance v2 uses
 # flat JSON (no envelope), so there is no Kind-vs-property collision and Kinds
-# are unprefixed. Glance updates are JSON-Patch only, so resources carry no
-# `update` verb (like the Ironic operator).
+# are unprefixed. Glance updates are JSON-Patch only, so `Image` updates its tags (a
+# requestTransform builds the patch, like the Ironic operator's Node) and nothing else.
 restdefinitions:
   image:
     enabled: true
