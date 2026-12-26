@@ -30,7 +30,9 @@ the pattern of the Ironic operator's `BaremetalNode` update. Every other attribu
   update is reached on every spec edit, with or without tags.
 - New gate `hack/validate-image-update.py` (CI), and `tests/oasgen-generator/` (run against an oasgen-provider
   checkout, see its README): the generated spec, and the real controller against a stub that follows Glance's
-  JSON-Patch semantics. Not run against a live Glance.
+  JSON-Patch semantics.
+- Run against a live Glance on 2026-12-26 (OpenStack 2026.1): tags set by the CR are read back from Glance's API; a
+  tag removed, added or changed out of band is restored; deleting the CR deletes the image.
 
 ## Unreleased — a pre-release channel
 
