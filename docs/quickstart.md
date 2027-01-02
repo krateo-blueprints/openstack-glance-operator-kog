@@ -32,7 +32,8 @@ kubectl -n krateo-system create secret generic glance-clouds --from-file=clouds.
 
 ```bash
 helm upgrade --install glance-kog ./chart -n krateo-system \
-  --set authBridge.upstreamEndpoint=http://glance-api.openstack.svc.cluster.local:9292
+  --set authBridge.upstreamEndpoint=http://glance-api.openstack.svc.cluster.local:9292 \
+  --set authBridge.callerToken.secretName=glance-token
 kubectl -n krateo-system wait restdefinition/glance-kog-image --for=condition=Ready --timeout=300s
 ```
 
@@ -42,8 +43,9 @@ kubectl -n krateo-system wait restdefinition/glance-kog-image --for=condition=Re
 Glance to fetch the data from a URL — the KOG-friendly way to get an `active` image
 (the binary `PUT .../file` upload is octet-stream, out of KOG's reach).
 
+The Configurations name the caller's token, which the bridge requires. The install above made its Secret, `glance-token`.
+
 ```bash
-kubectl -n krateo-system create secret generic glance-token --from-literal=token=managed-by-proxy
 cat <<'EOF' | kubectl apply -f -
 apiVersion: image.openstack.krateo.io/v1alpha1
 kind: ImageConfiguration
@@ -64,11 +66,24 @@ EOF
 # read the image id, then import data from a URL
 IMGID=$(kubectl -n krateo-system get image.image.openstack.krateo.io kog-demo-image -o jsonpath='{.status.id}')
 cat <<EOF | kubectl apply -f -
+apiVersion: image.openstack.krateo.io/v1alpha1
+kind: ImageImportConfiguration
+metadata:
+  name: glance-config-import
+  namespace: krateo-system
+spec:
+  authentication:
+    bearer:
+      tokenRef:
+        name: glance-token
+        namespace: krateo-system
+        key: token
+---
 apiVersion: image.openstack.krateo.io/v2-0
 kind: ImageImport
 metadata: {name: kog-demo-import, namespace: krateo-system}
 spec:
-  configurationRef: {name: glance-config-import, namespace: krateo-system}   # an ImageImportConfiguration
+  configurationRef: {name: glance-config-import, namespace: krateo-system}
   image_id: "$IMGID"
   method:
     name: web-download

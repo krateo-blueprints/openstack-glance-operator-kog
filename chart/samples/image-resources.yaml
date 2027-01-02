@@ -1,6 +1,6 @@
-# Sample Glance CRs. The auth-bridge proxy injects the real token, so the bearer
-# token in each <Kind>Configuration is a placeholder.
-#   kubectl create secret generic glance-token --from-literal=token=proxy-injects-real-token -n krateo-system
+# Sample Glance CRs. Each <Kind>Configuration names the caller's token of the
+# auth-bridge, not a Keystone token. The chart makes the Secret when it is installed with
+# authBridge.callerToken.secretName=glance-token
 ---
 apiVersion: image.openstack.krateo.io/v1alpha1
 kind: ImageConfiguration
@@ -25,6 +25,19 @@ spec:
   visibility: private
 ---
 # Populate the queued image from a URL (makes it ACTIVE). Fill in the Image's id.
+apiVersion: image.openstack.krateo.io/v1alpha1
+kind: ImageImportConfiguration
+metadata:
+  name: glance-config-import
+  namespace: krateo-system
+spec:
+  authentication:
+    bearer:
+      tokenRef:
+        name: glance-token
+        namespace: krateo-system
+        key: token
+---
 apiVersion: image.openstack.krateo.io/v2-0
 kind: ImageImport
 metadata:

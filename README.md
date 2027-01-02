@@ -40,8 +40,16 @@ so keep it the one place the version is stated.
 ```bash
 kubectl -n krateo-system create secret generic glance-clouds --from-file=clouds.yaml=clouds.yaml
 helm upgrade --install glance-kog ./chart -n krateo-system \
-  --set authBridge.upstreamEndpoint=http://glance-api.openstack.svc.cluster.local:9292
+  --set authBridge.upstreamEndpoint=http://glance-api.openstack.svc.cluster.local:9292 \
+  --set authBridge.callerToken.secretName=glance-token
 ```
+
+The auth-bridge can require the caller's token, and does by default. The chart makes it in the Secret named above; name that
+Secret in the `tokenRef` of every `Image*Configuration`. Before you update from 0.2.0 or older, read "Upgrading from a release
+without the caller's token" in [docs/configuration.md](docs/configuration.md).
+
+If an image stays at `CreateOutcomeUnanswerable`, see "An image that stays at `CreateOutcomeUnanswerable`" in
+[docs/usage.md](docs/usage.md).
 
 Or install through Krateo by applying the `CompositionDefinition`. Full walkthrough:
 [docs/usage.md](docs/usage.md) and [docs/quickstart.md](docs/quickstart.md).
