@@ -11,14 +11,14 @@
 #
 # apiVersion / Kind convention: crdgen derives the CRD from the
 # CompositionDefinition. group = composition.krateo.io, version from the chart
-# version 0.2.0 => v0-2-0, Kind = PascalCase of the CD metadata.name with
+# version 0.3.0 => v0-3-0, Kind = PascalCase of the CD metadata.name with
 # hyphens removed (openstack-glance-operator-kog => OpenstackGlanceOperatorKog).
 #
 # Prereq: a Secret with your clouds.yaml in the target namespace, e.g.
 #   kubectl create secret generic glance-clouds \
 #     --from-file=clouds.yaml=clouds.yaml -n openstack
 ---
-apiVersion: composition.krateo.io/v0-2-0
+apiVersion: composition.krateo.io/v0-3-0
 kind: OpenstackGlanceOperatorKog
 metadata:
   name: openstack-glance-operator-kog
@@ -30,6 +30,9 @@ spec:
     # discover it).
     upstreamEndpoint: http://glance-api.openstack.svc.cluster.local:9292
     cloudsSecret: glance-clouds
+    # The chart makes this Secret; name it in the tokenRef of every Configuration.
+    callerToken:
+      secretName: glance-token
     osCloud: openstack
   restdefinitions:
     image:

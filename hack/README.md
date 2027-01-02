@@ -60,5 +60,9 @@ The top-level README holds exactly one declaration:
 
 ## Other gates
 
+- `validate-caller-token.py`: the caller's token is required unless an explicit `false` switches it off, its Secret is made without a value
+  in the render, by a Job that may only create. Plants its own faults.
+- `test-auth-bridge.py`: the auth-bridge against a fake Keystone: rotated credentials, the readiness probe, the caller's token,
+  paths and bodies no controller sends.
 - `validate-status-fields.py`: every identifier and additionalStatusField resolves in its observe response.
 - `test-image-import-predicate.py`: ImageImport's notFoundBody against every image state Glance leaves.

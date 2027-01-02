@@ -31,7 +31,8 @@ discovery), then install the chart:
 
 ```console
 $ helm upgrade --install glance-kog ./chart -n krateo-system \
-    --set authBridge.upstreamEndpoint=http://glance-api.openstack.svc.cluster.local:9292
+    --set authBridge.upstreamEndpoint=http://glance-api.openstack.svc.cluster.local:9292 \
+    --set authBridge.callerToken.secretName=glance-token
 $ kubectl -n krateo-system wait restdefinition/glance-kog-image --for=condition=Ready --timeout=300s
 ```
 
@@ -49,12 +50,9 @@ An `Image` creates the metadata (status `queued`). An `ImageImport` with
 way to get an `active` image (the binary `PUT .../file` upload is octet-stream, out
 of KOG's reach).
 
-The per-resource CRs reference a `<Kind>Configuration` that names the auth secret;
-the auth-bridge injects the real token, so the token value is a placeholder:
-
-```console
-$ kubectl -n krateo-system create secret generic glance-token --from-literal=token=managed-by-proxy
-```
+The per-resource CRs reference a `<Kind>Configuration` that names the Secret with the
+caller's token of the auth-bridge, not a Keystone token. The chart makes that Secret when it is installed with `authBridge.callerToken.secretName: glance-token`;
+see [configuration.md](configuration.md).
 
 ```yaml
 apiVersion: image.openstack.krateo.io/v1alpha1
@@ -92,6 +90,19 @@ $ IMGID=$(kubectl -n krateo-system get image.image.openstack.krateo.io kog-demo-
 ```
 
 ```yaml
+apiVersion: image.openstack.krateo.io/v1alpha1
+kind: ImageImportConfiguration
+metadata:
+  name: glance-config-import
+  namespace: krateo-system
+spec:
+  authentication:
+    bearer:
+      tokenRef:
+        name: glance-token
+        namespace: krateo-system
+        key: token
+---
 apiVersion: image.openstack.krateo.io/v2-0
 kind: ImageImport
 metadata:
@@ -113,7 +124,8 @@ Once the web-download completes the image is **Active** in Horizon under
 
 ## Share an image
 
-Enable `imagemember` (`restdefinitions.imagemember.enabled=true`) and declare an
+Enable `imagemember` (`restdefinitions.imagemember.enabled=true`), make an `ImageMemberConfiguration` named
+`glance-config` like the two above, and declare an
 `ImageMember` to share an image with another project:
 
 ```yaml
@@ -142,3 +154,22 @@ entry, and a spec without `tags` leaves the image's tags alone.
 Every other attribute cannot be updated (Glance image update is JSON-Patch only, and only the tags are
 wired). To change one, delete the `Image` CR and re-create it with the new spec. Deleting the `Image` deletes
 it in Glance.
+
+## An image that stays at `CreateOutcomeUnanswerable`
+
+When the order for an image gets no clear answer, the controller doesn't send it again: the image may exist, and a second one
+would be made. This happens when the connection breaks, when Glance or the auth-bridge answers 5xx, and when Keystone refuses the
+login of the auth-bridge (503). Glance has no unique names, so the controller can't look for the image itself. The object is then
+`Ready=False` with the reason `CreateOutcomeUnanswerable`, also after the cause is gone. Correct the cause first, then:
+
+1. Look in Glance for an image with that name that no other object holds: `openstack image list --name <name> --long`.
+2. **No such image:** remove the mark, and the order is sent again.
+
+   ```console
+   $ kubectl -n <namespace> annotate image.image.openstack.krateo.io <object> krateo.io/external-create-pending-
+   ```
+
+   Or delete the object and apply it again.
+3. **The image is there:** delete it in Glance, then do step 2. If the object is deleted instead, the image stays in Glance.
+
+A 401 from the auth-bridge isn't such a case: nothing was created, and the order is sent again by itself.

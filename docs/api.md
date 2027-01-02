@@ -28,7 +28,7 @@ metadata:
 spec:
   chart:
     url: oci://ghcr.io/krateo-blueprints/charts/openstack-glance-operator-kog
-    version: "0.2.0"
+    version: "0.3.0"
 ```
 
 | field | meaning |
@@ -39,7 +39,7 @@ spec:
 From this CD, core-provider derives a generated composition API. The **Kind** is the
 PascalCase of `metadata.name` with hyphens dropped
 (`openstack-glance-operator-kog` → `OpenstackGlanceOperatorKog`) and the
-**apiVersion** comes from the chart version (`0.2.0` → `composition.krateo.io/v0-2-0`).
+**apiVersion** comes from the chart version (`0.3.0` → `composition.krateo.io/v0-3-0`).
 Applying an instance of that Kind installs the operator layer; its `spec` mirrors the
 chart values ([configuration](./configuration.md), [examples](./examples.md)).
 
@@ -56,7 +56,7 @@ declares the verbs. `oasgen-provider` reads it and generates the resource CRD pl
 The controller reconciles instances of these Kinds against Glance v2. They are served at
 version **`v2-0`**, which oasgen-provider derives from each OAS document's `info.version`
 (`"2.0"`). Each CR also references a `<Kind>Configuration`, always `v1alpha1`, naming the
-bearer token secret (the auth-bridge injects the real token). Until this release the docs
+Secret with the caller's token of the auth-bridge ([configuration.md](configuration.md)). Until this release the docs
 and samples said `v1alpha1` for the Glance Kinds, which the apiserver rejects with "no
 matches for kind".
 

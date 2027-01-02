@@ -11,7 +11,23 @@ timestamp: 2026-11-18T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
-## Unreleased — native tags on Image (0.2.0)
+## 0.3.0 — the caller's token of the auth-bridge
+
+- **What:** the auth-bridge can require the caller's token (`authBridge.callerToken`), and does by default. A Job of the chart makes the
+  Secret once; or you name one of your own. See "The caller's token" in [configuration.md](configuration.md).
+- **Breaking:** with the default, a request without an accepted token gets 401. A Configuration whose `tokenRef` names another value stops
+  working at the upgrade, until it is changed. `authBridge.callerToken.required: false` keeps the earlier behaviour.
+- **Upgrading:** point the `tokenRef` of every Configuration at that Secret. configuration.md has the steps, one of them without a gap.
+- **Also:** the auth-bridge passes the caller's `X-Openstack-Request-Id` on to OpenStack.
+- **The same bridge as the sibling KOGs:** `clouds.yaml` is re-read while it runs, it waits after Keystone refused the credentials
+  (`authBridge.credentialRetrySeconds`), and the readiness probe is `GET /_bridge/ready`. **The pod is now Ready also while Glance
+  or the sign-in fails**; `GET /_bridge/auth` and the conditions of the resources show that.
+- **Corrected in the auth-bridge:** a path that doesn't begin with `/` is refused with 400. An upload that its caller interrupts is ended. And a refused caller is told that the connection ends (`Connection: close`).
+  Otherwise the controller could send its next create on a connection that was being closed. It got no answer then, and the object
+  stayed at `CreateOutcomeUnanswerable` for good, also with the right token.
+- **Docs and samples** now have the `ImageImportConfiguration` that the `ImageImport` in them names.
+
+## 0.2.0 — native tags on Image
 
 `Image` gains an update verb that sets `tags`, so tags are native Glance tags and drift is restored. Glance
 updates only through JSON-Patch (content type `application/openstack-images-v2.1-json-patch`,
